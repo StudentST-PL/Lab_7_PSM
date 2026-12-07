@@ -1,5 +1,6 @@
 package com.example.lab_7_psm
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,7 +21,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            // Zostaw swój motyw z projektu, np. Lab_7_PSMTheme { ... }
             Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                 CityInputScreen(modifier = Modifier.padding(innerPadding))
             }
@@ -31,7 +31,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun CityInputScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var city by rememberSaveable { mutableStateOf("") }
+    val prefs = remember {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    }
+
+    var city by rememberSaveable {
+        mutableStateOf(prefs.getString(KEY_LAST_CITY, "").orEmpty())
+    }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var isLaunching by remember { mutableStateOf(false) }
 

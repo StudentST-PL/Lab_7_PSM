@@ -1,6 +1,7 @@
 package com.example.lab_7_psm
 
 import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.util.Log
@@ -130,12 +131,23 @@ class WeatherActivity : ComponentActivity() {
             val state = viewModel.uiState
 
             LaunchedEffect(state) {
-                if (state is WeatherUiState.Error) {
-                    val resultIntent = Intent().apply {
-                        putExtra(EXTRA_ERROR, state.message)
+                when (state) {
+                    is WeatherUiState.Success -> {
+                        getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                            .edit()
+                            .putString(KEY_LAST_CITY, state.data.cityName)
+                            .apply()
                     }
-                    setResult(Activity.RESULT_CANCELED, resultIntent)
-                    finish()
+
+                    is WeatherUiState.Error -> {
+                        val resultIntent = Intent().apply {
+                            putExtra(EXTRA_ERROR, state.message)
+                        }
+                        setResult(Activity.RESULT_CANCELED, resultIntent)
+                        finish()
+                    }
+
+                    is WeatherUiState.Loading -> Unit
                 }
             }
 
@@ -206,9 +218,7 @@ fun WeatherScreen(
             }
         }
 
-        is WeatherUiState.Error -> {
-            // Ekran zamyka się automatycznie przez LaunchedEffect
-        }
+        is WeatherUiState.Error -> Unit
     }
 }
 
