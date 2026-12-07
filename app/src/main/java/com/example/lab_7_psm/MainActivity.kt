@@ -1,9 +1,12 @@
 package com.example.lab_7_psm
+
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,6 +32,18 @@ class MainActivity : ComponentActivity() {
 fun CityInputScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var city by rememberSaveable { mutableStateOf("") }
+    var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    var isLaunching by remember { mutableStateOf(false) }
+
+    val weatherLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        isLaunching = false
+        val returnedError = result.data?.getStringExtra(EXTRA_ERROR)
+        if (!returnedError.isNullOrBlank()) {
+            errorMessage = returnedError
+        }
+    }
 
     Column(
         modifier = modifier
@@ -43,19 +58,37 @@ fun CityInputScreen(modifier: Modifier = Modifier) {
 
         OutlinedTextField(
             value = city,
-            onValueChange = { city = it },
+            onValueChange = {
+                city = it
+                errorMessage = null
+            },
             label = { Text("Miasto") },
             singleLine = true,
+            isError = errorMessage != null,
+            supportingText = {
+                if (errorMessage != null) {
+                    Text(
+                        text = errorMessage!!,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            },
             modifier = Modifier.fillMaxWidth()
         )
 
         Button(
             onClick = {
-                val intent = Intent(context, WeatherActivity::class.java).apply {
-                    putExtra(EXTRA_CITY, city.trim())
+                val trimmed = city.trim()
+                if (trimmed.isNotEmpty() && !isLaunching) {
+                    isLaunching = true
+                    errorMessage = null
+                    val intent = Intent(context, WeatherActivity::class.java).apply {
+                        putExtra(EXTRA_CITY, trimmed)
+                    }
+                    weatherLauncher.launch(intent)
                 }
-                context.startActivity(intent)
             },
+            enabled = city.isNotBlank() && !isLaunching,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Sprawdź pogodę")
